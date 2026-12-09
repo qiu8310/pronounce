@@ -120,7 +120,7 @@ Each bad word:
 ```
 
 - `word` — whitespace token from the target phrase
-- `expected` / `heard` — phone lists for that word
+- `expected` / `heard` — phone lists for that word. `expected` is the connected-speech alignment for that token, then folded, not the word's citation form
 - `level` — severity (`"bad"` for entries in this list)
 - `distance` — word-local phone distance
 
@@ -214,7 +214,7 @@ Each `{"phoneme", "severity", "count"}` — worst reference phones, most-to-leas
 
 ### `ipa_words` (inside `phoneme`)
 
-Per whitespace token, word-local phone alignment for the IPA diagnosis panel:
+Per whitespace token, word-local phone alignment for the IPA diagnosis panel. `expected` is the sentence pronunciation aligned back onto that token (same helper as `phonemes`), not the citation form of the word alone. `the apple` expects `ð ɪ` on `the`. espeak's own word boundaries are not the row boundaries.
 
 | Key | Type | Notes |
 |-----|------|-------|
@@ -438,6 +438,8 @@ Chinese TTS via MeloTTS. Separate subcommand from English `tts` (not `--lang zh`
 
 Dictionary IPA for people to read (espeak-ng, stress kept). One `words[]` row per whitespace token, so a paragraph stays aligned with the page.
 
+`ipa` keeps espeak's own word spacing, so a connected span stays one chunk: `in the night` is `ɪnðə nˈaɪt`, not `ɪn ðə nˈaɪt`. `words[]` is still one row per whitespace token. The string inside each row is the sentence pronunciation aligned back onto that token (`the apple` → `ðɪ` on `the`), so scoring can split what the header shows joined. Each token is also phonemized alone and used only as an anchor, so an expanded number does not shift later rows. Phoneme-score `ipa_words[].expected` uses that same per-token alignment (then `_PHONE_FOLD`). Acoustic scoring does not.
+
 | Field | Type | Meaning |
 |-------|------|---------|
 | `ok` | bool | `true` |
@@ -445,8 +447,8 @@ Dictionary IPA for people to read (espeak-ng, stress kept). One `words[]` row pe
 | `text` | string | `--text` |
 | `lang` | string | `--lang` (`en-us` / `en-gb` / `en-gb-x-rp`) |
 | `style` | string | `--style` (`none` / `dj44` / `dj48`; always echoed) |
-| `ipa` | string | Space-joined IPA for the whole text (after style rewrite when not `none`) |
-| `words` | object[] | `{"word", "ipa"}` per `text.split()` token |
+| `ipa` | string | Whole-text IPA with espeak's own spaces (after style rewrite when not `none`). Connected spans stay together |
+| `words` | object[] | `{"word", "ipa"}` per `text.split()` token. `ipa` is the sentence pronunciation aligned onto that token |
 
 ## Display style (`style`)
 

@@ -57,7 +57,7 @@ Resident HTTP (loopback only): see [Serve](#serve). Isolated phones use `--ipa` 
 | `--calibration` | Per-user `calibration.json` (score) |
 | `--user-name` | Name stored with that calibration (score) |
 
-`--text` may be a paragraph. Dictionary IPA (`phonemes`) is one row per whitespace token. Sentence TTS concatenates Kokoro chunks. Isolated-phone TTS (`--ipa` / HTTP `"ipa"`) is one espeak-ng phone, not Kokoro. Scoring still works best on a short take that matches the text (or a single `--ipa`).
+`--text` may be a paragraph. Dictionary IPA (`phonemes`) returns one `ipa` string with espeak's own spacing (`in the night` → `ɪnðə nˈaɪt`) plus one `words[]` row per whitespace token. Phones in each row are the sentence pronunciation aligned back onto that token (`the apple` → `ðɪ`, not citation `ðə`); phoneme-score expected phones use that split, not the joined string. Sentence TTS concatenates Kokoro chunks. Isolated-phone TTS (`--ipa` / HTTP `"ipa"`) is one espeak-ng phone, not Kokoro. Scoring still works best on a short take that matches the text (or a single `--ipa`).
 
 ### Display style (`--style`)
 

@@ -628,27 +628,11 @@ def reference_word_phonemes_raw(text: str, espeak_lang: str) -> list[list[str]]:
     使用——这样 ``æ`` / ``ɐ`` 不会先被 ``_PHONE_FOLD`` 抹成 ``a`` 再被加回。
 
     返回：``list[list[str]]``，外层与 ``text.split()`` 1:1。
+    组内音素是整句连读的结果，不是每个词单独查词典。
     """
-    tokens = text.split()
-    if not tokens:
-        return []
+    from pronounce.phonemes.connected import connected_word_phones
 
-    from phonemizer import phonemize
-    from phonemizer.separator import Separator
-
-    ensure_espeak()
-    ipa_list = phonemize(
-        tokens,
-        language=espeak_lang,
-        backend="espeak",
-        strip=True,
-        with_stress=False,
-        preserve_punctuation=False,
-        separator=Separator(phone=" ", word="", syllable=""),
-    )
-    if isinstance(ipa_list, str):
-        ipa_list = [ipa_list]
-    return [_tokenize_ipa(ipa) for ipa in ipa_list]
+    return connected_word_phones(text, espeak_lang, with_stress=False)
 
 
 def reference_word_phonemes(text: str, espeak_lang: str) -> list[list[str]]:
@@ -661,34 +645,14 @@ def reference_word_phonemes(text: str, espeak_lang: str) -> list[list[str]]:
         espeak_lang: espeak 语言代码。
     返回：``list[list[str]]``，外层一词一组，内层是该词的音素。
 
-    以前是整句音素化再按 espeak 自己的词边界切，只要 espeak 拆词或丢 token
-    （数字变成多个词、纯标点 token），就会和 ``text.split()`` 错位，后面所有词都涂错色。
-    现在每个 token 单独音素化（一次批量 espeak 调用），边界与 GUI 一致。
+    组内音素来自整句，再按逐词锚点对齐回去，所以词数仍和 ``text.split()`` 一致，
+    但 the apple 的 the 是 ð ɪ 而不是孤立的 ð ə。
     用 ``[p for w in groups for p in w]`` 拍平即可还原 ``reference_phonemes`` 的序列。
     """
-    tokens = text.split()
-    if not tokens:
-        return []
-
-    from phonemizer import phonemize
-    from phonemizer.separator import Separator
-
-    ensure_espeak()
-    # 传入 list 时，一次后端调用里每个 token 独立音素化；
-    # word="" 因为每项已经是一个 token，不需要再标词内边界。
-    ipa_list = phonemize(
-        tokens,
-        language=espeak_lang,
-        backend="espeak",
-        strip=True,
-        with_stress=False,
-        preserve_punctuation=False,
-        separator=Separator(phone=" ", word="", syllable=""),
-    )
-    # 部分 phonemizer 版本对长度为 1 的 list 返回裸 str；统一成 list。
-    if isinstance(ipa_list, str):
-        ipa_list = [ipa_list]
-    return [_normalize_phones(_tokenize_ipa(ipa)) for ipa in ipa_list]
+    return [
+        _normalize_phones(group)
+        for group in reference_word_phonemes_raw(text, espeak_lang)
+    ]
 
 # =====================================================================
 # 音素切分、去掉超音段变音符号、音素清单折叠。
