@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pronounce.phonemes.connected import connected_reading
+from pronounce.phonemes.lexicon import lexicon_readings
 from pronounce.phonemes.style import apply_style, normalize_style
 
 
@@ -36,4 +37,5 @@ def ipa_for_text(text: str, lang: str = "en-us", style: str | None = None) -> di
         raw = "".join(phones)
         words.append({"word": tok, "ipa": apply_style(raw, lang=lang, style=st)})
     ipa = display if st == "none" else _style_spans(display, lang=lang, style=st)
-    return {"ipa": ipa, "words": words}
+    readings = lexicon_readings(text, lang, style=st) if len(tokens) == 1 else []
+    return {"ipa": ipa, "words": words, "readings": readings}

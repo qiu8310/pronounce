@@ -83,6 +83,41 @@ def phonemize(text: str, lang: str = "en-us") -> str:
     return (phonemes or "").strip()
 
 
+def _pipeline(lang: str, device: str):
+    """按口音复用一条 ``KPipeline``。模型进程内只加载一次。"""
+    from kokoro import KPipeline
+
+    model = load_tts(device)
+    code = lang_code(lang)
+    pipeline = _pipelines.get(code)
+    if pipeline is None:
+        pipeline = KPipeline(
+            lang_code=code,
+            repo_id="hexgrad/Kokoro-82M",
+            model=model,
+        )
+        _pipelines[code] = pipeline
+    return pipeline, model
+
+
+def synthesize_phonemes(phonemes: str, voice: str = DEFAULT_VOICE, lang: str = "en-us",
+                        device: str = "cpu") -> np.ndarray:
+    """按已经定好的 Kokoro 音素合成，不再根据拼写重选读法。"""
+    phonemes = (phonemes or "").strip()
+    if not phonemes:
+        raise ValueError("empty phonemes")
+    pipeline, model = _pipeline(lang, device)
+    pt = voice_path(voice)
+    chunks = []
+    for result in pipeline.generate_from_tokens(phonemes, voice=str(pt), model=model):
+        audio = result.audio
+        if audio is not None and len(audio) > 0:
+            chunks.append(np.asarray(audio, dtype=np.float32))
+    if not chunks:
+        return np.zeros(0, dtype=np.float32)
+    return np.concatenate(chunks)
+
+
 def synthesize(text: str, voice: str = DEFAULT_VOICE, lang: str = "en-us",
                device: str = "cpu") -> np.ndarray:
     """合成 *text*；单声道 float32，24 kHz。
@@ -93,19 +128,8 @@ def synthesize(text: str, voice: str = DEFAULT_VOICE, lang: str = "en-us",
     text = (text or "").strip()
     if not text:
         raise ValueError("empty text")
-    from kokoro import KPipeline
-
-    model = load_tts(device)
+    pipeline, model = _pipeline(lang, device)
     pt = voice_path(voice)
-    code = lang_code(lang)
-    pipeline = _pipelines.get(code)
-    if pipeline is None:
-        pipeline = KPipeline(
-            lang_code=code,
-            repo_id="hexgrad/Kokoro-82M",
-            model=model,
-        )
-        _pipelines[code] = pipeline
     chunks = []
     for _, _, audio in pipeline(text, voice=str(pt), model=model):
         if audio is not None and len(audio) > 0:

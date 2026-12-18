@@ -66,6 +66,20 @@ class TestTtsToFile(unittest.TestCase):
             self.assertTrue(path.is_file())
 
     @patch("pronounce.tts.play_audio")
+    @patch("pronounce.tts.synthesize_phonemes", return_value=np.zeros(8, dtype=np.float32))
+    def test_phonemes_uses_kokoro(self, spoken, play):
+        payload = to_file(text="escort", phonemes="ɪskˈɔɹt", play=True)
+        self.assertEqual(payload["voice"], "af_heart")
+        self.assertEqual(payload["phonemes"], "ɪskˈɔɹt")
+        self.assertNotIn("ipa", payload)
+        spoken.assert_called_once()
+        play.assert_called_once()
+
+    def test_phonemes_and_ipa_conflict(self):
+        with self.assertRaises(ValueError):
+            to_file(ipa="ɪ", phonemes="ɪskˈɔɹt", play=True)
+
+    @patch("pronounce.tts.play_audio")
     @patch(
         "pronounce.tts.espeak.synthesize_ipa",
         return_value=(np.zeros(8, dtype=np.float32), 22050),

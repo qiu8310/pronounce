@@ -33,7 +33,7 @@ def run(args: argparse.Namespace) -> int:
                     "text": args.text,
                     "lang": args.lang,
                     "style": style,
-                    # **payload 把 ipa / words 解包进外层字典，避免再套一层。
+                    # **payload 把 ipa / words / readings 解包进外层字典，避免再套一层。
                     **payload,
                 }
             )

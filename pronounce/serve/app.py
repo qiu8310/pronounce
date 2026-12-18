@@ -62,6 +62,7 @@ class RepeatHandler(BaseHTTPRequestHandler):
             if path == "/tts":
                 text = data.get("text")
                 ipa = data.get("ipa")
+                phonemes = data.get("phonemes")
                 out_raw = data.get("out")
                 out = str(out_raw).strip() if out_raw else None
                 if not out:
@@ -76,6 +77,7 @@ class RepeatHandler(BaseHTTPRequestHandler):
                     voice=str(data.get("voice") or "af_heart"),
                     lang=str(data["lang"]) if data.get("lang") else None,
                     ipa=str(ipa) if ipa else None,
+                    phonemes=str(phonemes) if phonemes else None,
                     speed=speed,
                 )
                 self._send(200, result)
